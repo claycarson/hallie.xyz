@@ -136,7 +136,7 @@
     lastPrint = print;
     window.__phxPrint = print; // for capturing new fingerprints in devtools
     const name = SCREENS_FULL[print] || SCREENS_TOP[print.split(':')[0]] || 'play';
-    if (name !== screenName) { screenName = name; relabel(name); shieldBtn.hidden = name !== 'title'; }
+    if (name !== screenName) { screenName = name; relabel(name); shieldBtn.hidden = moneyBtn.hidden = name !== 'title'; }
   }
 
   // ─── Button labels per screen ────────────────
@@ -360,7 +360,7 @@
   const read16 = a => read8(a) | read8(a + 1) << 8;
   const write8 = (a, v) => { heap()[ramBase + a - 0x8000] = v; };
   const V = {
-    level: () => T - 571, cash: () => T - 569, completed: () => T - 547,
+    level: () => T - 571, cash: () => T - 569, decimalCash: () => T - 567, completed: () => T - 547,
     difficulty: () => T - 1,
     saveStart: () => T - 5,       // invert, speed, scroll, sides, difficulty
     saveEnd: () => T + 7 * 13,    // + the 7-entry table (10-char name, 0, score)
@@ -436,6 +436,32 @@
   });
   applyShield();
 
+  // ─── 💰 Unlimited Money ──────────────────────
+  // Keeps cash at 9900, the most Phoenix ever lets you hold (hityou.asm's
+  // cash_overflow writes the same two values when a pickup goes over).
+  // Topped up while playing and in the shop, so buying never runs it down.
+  // Title screen only, like the shield; money runs stay off the big board.
+  const MONEY_KEY = 'phoenix.money';
+  const MONEY_MAX = 9900;
+  const moneyBtn = document.getElementById('money-btn');
+  let moneyOn = store.get(MONEY_KEY, false) === true;
+  function showMoney() {
+    moneyBtn.textContent = `💰 Money: ${moneyOn ? 'On' : 'Off'}`;
+    moneyBtn.classList.toggle('on', moneyOn);
+  }
+  function topUpMoney() {
+    if (!moneyOn || ramBase < 0 || (screenName !== 'play' && screenName !== 'shop')) return;
+    if (read8(V.level()) < 1 || read16(V.cash()) === MONEY_MAX) return;
+    write8(V.cash(), MONEY_MAX & 0xFF); write8(V.cash() + 1, MONEY_MAX >> 8);
+    write8(V.decimalCash(), 0x99); write8(V.decimalCash() + 1, 0x00); // ld hl,$0099 in cash_overflow
+  }
+  moneyBtn.addEventListener('click', () => {
+    moneyOn = !moneyOn;
+    store.set(MONEY_KEY, moneyOn);
+    showMoney();
+  });
+  showMoney();
+
   let savedJson = null;
   function snapshot() {
     const out = [];
@@ -472,7 +498,7 @@
     const level = read8(V.level());
     if (runState === 'idle') {
       if (screenName === 'play' && level >= 1) {
-        run = { level, cash: read16(V.cash()), difficulty: read8(V.difficulty()), finished: false, shield: shieldOn };
+        run = { level, cash: read16(V.cash()), difficulty: read8(V.difficulty()), finished: false, shield: shieldOn, money: moneyOn };
         runState = 'running';
       }
       return;
@@ -512,7 +538,7 @@
     document.getElementById('run-title').textContent = r.finished ? 'You beat Phoenix! 🎉' : 'Game over!';
     document.getElementById('run-stats').textContent =
       `Level ${r.level} · $${r.cash}` + (r.finished ? ` · Score ${r.score}` : '') + ` · ${DIFFICULTY[r.difficulty] || ''}` +
-      (r.shield ? ' · 🛡️' : '');
+      (r.shield ? ' · 🛡️' : '') + (r.money ? ' · 💰' : '');
     runName.value = store.get(NAME_KEY, '');
     runMsg.textContent = '';
     keysDown.clear(); setDir(new Set()); releaseAll();
@@ -521,7 +547,7 @@
 
   function keepLocally(r, name) {
     const mine = store.get(MINE_KEY, []);
-    mine.push({ name, level: r.level, cash: r.cash, difficulty: r.difficulty, shield: r.shield || undefined,
+    mine.push({ name, level: r.level, cash: r.cash, difficulty: r.difficulty, shield: r.shield || undefined, money: r.money || undefined,
                 score: r.finished ? r.score : null, date: new Date().toISOString().slice(0, 10) });
     store.set(MINE_KEY, mine.slice(-50));
   }
@@ -573,8 +599,8 @@
     store.set(NAME_KEY, name);
     const r = ending;
     keepLocally(r, name);
-    if (r.shield) {
-      runMsg.textContent = 'Saved on this device! 🛡️';
+    if (r.shield || r.money) {
+      runMsg.textContent = `Saved on this device! ${r.shield ? '🛡️' : ''}${r.money ? '💰' : ''}`;
       setTimeout(() => closeRun(name), 1600);
       return;
     }
@@ -638,8 +664,8 @@
         .slice(0, 10);
       if (!mine.length) boardList.append(el('div', 'empty', 'No runs yet. Go fly! 🚀'));
       mine.forEach((e, i) => boardList.append(e.score !== null
-        ? row(i + 1, e.name + (e.shield ? ' 🛡️' : ''), String(e.score), `Level ${e.level} · finished`)
-        : row(i + 1, e.name + (e.shield ? ' 🛡️' : ''), ...furthestVal(e))));
+        ? row(i + 1, e.name + (e.shield ? ' 🛡️' : '') + (e.money ? ' 💰' : ''), String(e.score), `Level ${e.level} · finished`)
+        : row(i + 1, e.name + (e.shield ? ' 🛡️' : '') + (e.money ? ' 💰' : ''), ...furthestVal(e))));
       return;
     }
     if (!boardData) { boardList.append(el('div', 'empty', boardData === null ? 'Loading…' : '')); return; }
@@ -680,6 +706,7 @@
       applyShield();
       setInterval(persist, 1000);
       setInterval(trackRun, 250);
+      setInterval(topUpMoney, 100);
     }, 500);
   }
 

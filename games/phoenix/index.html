@@ -184,7 +184,8 @@
   .topbar-right { display: flex; gap: 8px; align-items: center; }
   button.back-btn { cursor: pointer; }
   #shield-btn.on { background: rgba(76,255,140,0.3); border-color: var(--green); }
-  #shield-btn[hidden] { display: none; }
+  #money-btn.on { background: rgba(255,214,76,0.3); border-color: #ffd64c; }
+  #shield-btn[hidden], #money-btn[hidden] { display: none; }
   .ov-card h2 { font-size: clamp(1.3rem, 5vw, 1.7rem); margin-bottom: 6px; }
   .run-stats { color: rgba(255,255,255,0.75); margin-bottom: 18px; }
   .name-input {
@@ -249,6 +250,7 @@
   <div class="score-display">🔥 Phoenix</div>
   <div class="topbar-right">
     <button class="back-btn" id="shield-btn" hidden>🛡️ Shield: Off</button>
+    <button class="back-btn" id="money-btn" hidden>💰 Money: Off</button>
     <button class="back-btn" id="trophy">🏆 Scores</button>
     <a href="../" class="back-btn">← Games</a>
   </div>
