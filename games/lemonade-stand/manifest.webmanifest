@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Lemonade Stand",
+  "short_name": "Lemonade",
+  "description": "A lemonade stand game for kids: pick a spot, buy supplies, set a price, 30 days.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#5bc9a6",
+  "theme_color": "#5bc9a6",
+  "icons": [
+    { "src": "icons/lemonade.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
