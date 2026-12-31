@@ -428,10 +428,12 @@ function radioIcons() {
 }
 
 function topBar(cash = state.cash) {
+  // The wood runs edge to edge like the bottom bar (no side frames), so on an
+  // iPad it reads as a toolbar, not a card stuck to the status bar. The contents line up with the page.
   return h('header', {
-    class: 'panel-wood sticky top-0 z-20 -mx-6 -mt-6 flex items-center gap-2 px-4 pt-[env(safe-area-inset-top)]',
-    style: `height:calc(${BAR_H}px + env(safe-area-inset-top))`,
-  },
+    class: 'panel-wood sticky top-0 z-20 -mt-6 pt-[env(safe-area-inset-top)]',
+    style: `height:calc(${BAR_H}px + env(safe-area-inset-top));margin-inline:calc(50% - 50vw);border-inline-width:0;border-image-width:10px 0`,
+  }, h('div', { class: 'mx-auto flex h-full max-w-[calc(36rem+16px)] items-center gap-2 px-4' },
     h('button', { type: 'button', 'aria-label': 'Home', onclick: startScreen, class: 'btn btn-plain px-0.5' },
       kidCanvas(state.look, { scale: 2, crop: CROPS.head })),
     h('div', { class: 'min-w-0 flex-1' },
@@ -441,7 +443,7 @@ function topBar(cash = state.cash) {
         : [h('p', { class: 'title-px truncate text-lg', text: state.name }),
           h('p', { class: 'title-px mt-1 truncate text-sm', text: `${R.dayName(theme, state).slice(0, 3)} · ${dayText(state)}` })]),
     h('span', { class: 'panel inline-flex items-center gap-1 px-1 py-0 text-lg text-ink', 'aria-label': `${state.piggy} coins saved` }, pic('drawn/piggy', 24), String(state.piggy)),
-    h('span', { class: 'panel px-1 py-0 text-lg text-ink', 'aria-label': `${cash} coins` }, coins(cash, 24)),
+    h('span', { class: 'panel px-1 py-0 text-lg text-ink', 'aria-label': `${cash} coins` }, coins(cash, 24))),
   );
 }
 
