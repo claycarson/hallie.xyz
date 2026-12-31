@@ -53,6 +53,29 @@ function toast(message) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+// A yes/no question in the game's own look (a wood frame, a picture, big buttons), in place of the
+// browser's plain confirm box. A native <dialog> keeps focus inside and closes on Esc (as "no").
+// Resolves true for yes. `sprite` is a sprite path; `cost` shows a coin price under the words.
+function ask({ text, sprite, cost, yes = 'Yes', no = 'No' }) {
+  return new Promise((resolve) => {
+    const done = (answer) => { dialog.close(); dialog.remove(); resolve(answer); };
+    const dialog = h('dialog', {
+      class: 'ask m-auto w-[min(26rem,calc(100vw-2rem))] bg-transparent p-0',
+      'aria-label': text,
+      oncancel: (e) => { e.preventDefault(); done(false); },
+      onclick: (e) => { if (e.target === dialog) done(false); },   // a tap on the dimmed page is "no"
+    }, h('div', { class: 'panel-wood p-3' }, h('div', { class: 'panel flex flex-col items-center gap-3 p-4 text-center text-ink' },
+      sprite && pic(sprite, 64),
+      h('p', { class: 'text-2xl leading-snug', text }),
+      cost != null && h('p', { class: 'text-xl' }, coins(cost, 28)),
+      h('div', { class: 'mt-1 grid w-full grid-cols-1 gap-3 min-[400px]:grid-cols-2' },   // stacked on the narrowest phones, yes on top
+        h('button', { type: 'button', class: 'btn btn-plain min-h-16 min-w-0 px-2 text-xl', onclick: () => done(false), text: no }),
+        h('button', { type: 'button', class: 'btn btn-mint min-h-16 min-w-0 px-2 text-xl max-[399px]:order-first', onclick: () => done(true), text: yes })))));
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
 // Shared pieces of markup.
 const card = (props, ...kids) => h('section', { ...props, class: `panel p-3 ${props.class || ''}` }, ...kids);
 const primary = 'btn btn-mint min-h-16 px-6 text-2xl';
@@ -115,8 +138,8 @@ function startScreen() {
       h('button', {
         type: 'button', class: saved ? secondary : `${primary} flex-1`,
         onclick: () => {
-          if (saved && !confirm(`Start a new game? ${saved.name}'s game will be gone.`)) return;
-          makeScreen();
+          if (!saved) return makeScreen();
+          ask({ text: `Start a new game? ${saved.name}'s game will be gone.`, yes: 'New game', no: 'Keep it' }).then((ok) => ok && makeScreen());
         },
       }, saved ? 'New' : 'Play'),
       saved && h('button', { type: 'button', class: `${primary} flex-1`, onclick: resume }, 'Keep playing ›')),
@@ -561,8 +584,8 @@ function mallScreen(keepScroll = false) {
   const y = window.scrollY;
   const have = state.piggy + state.cash;
   const refresh = () => mallScreen(true);
-  const buy = (name, cost, doIt) => {
-    if (!confirm(`Buy ${name.toLowerCase()} for ${cost} coins?`)) return;
+  const buy = async (sprite, name, cost, doIt) => {
+    if (!(await ask({ text: `Buy ${name.toLowerCase()}?`, sprite: `drawn/${sprite}`, cost, yes: 'Buy it!', no: 'Not now' }))) return;
     if (doIt()) { save(); refresh(); toast(`You got ${name.toLowerCase()}!`); } else toast('Not enough coins.');
   };
   const goal = R.goalOf(theme, state);
@@ -578,12 +601,12 @@ function mallScreen(keepScroll = false) {
       h('p', { class: 'flex flex-wrap items-center gap-x-2' }, 'You have', coins(have, 22), h('span', { class: 'text-sm text-ink-muted', text: 'Piggy bank coins pay first.' }))),
     goal && card({ class: 'mt-4 ring-4 ring-accent' },
       h('h2', { class: 'flex items-center gap-2 text-xl' }, pic('drawn/star', 24), 'Your goal'),
-      h('ul', {}, row(goal.sprite, goal.name, goal.cost, !!state.goalBought, () => buy(goal.name, goal.cost, () => R.buyGoal(theme, state))))),
+      h('ul', {}, row(goal.sprite, goal.name, goal.cost, !!state.goalBought, () => buy(goal.sprite, goal.name, goal.cost, () => R.buyGoal(theme, state))))),
     card({ class: 'mt-4' },
       h('h2', { class: 'text-xl', text: 'Fun things' }),
       h('p', { class: 'text-sm text-ink-muted', text: 'Work hard, then treat yourself!' }),
       h('ul', { class: 'mt-1 divide-y-2 divide-border' }, theme.mall.items.map((w) =>
-        row(w.sprite, w.name, w.cost, R.ownsWish(state, w.id), () => buy(w.name, w.cost, () => R.buyWish(theme, state, w.id)))))),
+        row(w.sprite, w.name, w.cost, R.ownsWish(state, w.id), () => buy(w.sprite, w.name, w.cost, () => R.buyWish(theme, state, w.id)))))),
     stuffShelf(),
     bottomBar(h('button', { type: 'button', class: `${primary} flex-1`, onclick: () => { save(); morningScreen(); window.scrollTo(0, 0); } }, 'Back ›')),
   );
@@ -932,7 +955,8 @@ function bankCard(refresh = () => shopScreen(true)) {
         state.debt > 0 && btn('Pay 5', () => act(R.repay(theme, state, Math.min(5, state.debt, state.cash)), 'Not enough coins.'), state.cash === 0),
         state.debt > 0 && btn('Pay all', () => act(R.repay(theme, state, state.debt), 'Not enough coins.'), state.cash < state.debt),
         borrowable > 0 && btn(`Borrow ${borrowable}`, () => {
-          if (confirm(`Borrow ${borrowable} more coins from Grandma? You can only do this once.`)) act(R.borrow(theme, state, borrowable), 'Grandma said not now.');
+          ask({ text: `Borrow ${borrowable} more coins from Grandma? You can only do this once.`, sprite: 'drawn/coin', yes: 'Borrow', no: 'Not now' })
+            .then((ok) => ok && act(R.borrow(theme, state, borrowable), 'Grandma said not now.'));
         })),
       // Everything for sale, cheapest first.
       [
@@ -976,8 +1000,9 @@ function sellScreen() {
       h('button', { type: 'button', class: secondary, onclick: () => { view = 'shop'; shopScreen(); }, text: '‹ Shop' }),
       h('button', {
         type: 'button', class: `${primary} flex-1`,
-        onclick: () => {
-          if (ready === 0 && theme.sides.every((x) => !state.stock[x.id]) && !confirm('You have nothing to sell. Open anyway?')) return;
+        onclick: async () => {
+          if (ready === 0 && theme.sides.every((x) => !state.stock[x.id])
+            && !(await ask({ text: 'You have nothing to sell. Open anyway?', sprite: 'drawn/lemonade', yes: 'Open', no: 'Go back' }))) return;
           const report = R.openStand(theme, state, cupPrice);
           view = 'shop';
           save();
@@ -1144,7 +1169,9 @@ function eveningScreen() {
     }, tomorrow ? 'Go to sleep ›' : 'See how you did ›')),
     R.endless(theme, state) && h('div', { class: 'mt-6 text-center' }, h('button', {
       type: 'button', class: smallButton,
-      onclick: () => { if (confirm('Close your stand for good and see how you did?')) { R.closeStand(theme, state); clearSave(); endScreen(); } },
+      onclick: async () => {
+        if (await ask({ text: 'Close your stand for good and see how you did?', yes: 'Close it', no: 'Keep going' })) { R.closeStand(theme, state); clearSave(); endScreen(); }
+      },
     }, 'Close the stand for good')),
   );
 }
