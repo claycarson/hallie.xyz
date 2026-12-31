@@ -97,7 +97,7 @@ function loadSave() {
       localStorage.removeItem(OLD_SAVE_KEY);
     }
     const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (!saved || saved.theme !== theme.id || !R.PHASES.includes(saved.phase) || saved.phase === 'done') return null;
+    if (!saved || saved.theme !== theme.id || !R.PHASES.includes(saved.phase)) return null;   // 'done' = on the last Mall trip
     saved.name = R.cleanName(saved.name) || 'Player';
     saved.look = checkLook(saved.look);
     return R.upgradeSave(theme, saved);
@@ -502,7 +502,7 @@ function dayScreen() {
   if (state.phase === 'morning') return morningScreen();
   if (state.phase === 'shop') return view === 'sell' ? sellScreen() : shopScreen();
   if (state.phase === 'evening') return eveningScreen();
-  return endScreen();
+  return theme.mall ? mallScreen() : endScreen();   // game over: the last Mall trip comes first
 }
 
 // ----- Morning: weather, news, pick a place -----
@@ -582,12 +582,14 @@ function brokenCard() {
 // The Mall: fun things to buy with what you've earned. Free to visit; back to the morning after.
 function mallScreen(keepScroll = false) {
   const y = window.scrollY;
+  const last = state.phase === 'done';   // the trip after the last day, before "See how you did"
   const have = state.piggy + state.cash;
   const refresh = () => mallScreen(true);
   const buy = async (sprite, name, cost, doIt) => {
     if (!(await ask({ text: `Buy ${name.toLowerCase()}?`, sprite: `drawn/${sprite}`, cost, yes: 'Buy it!', no: 'Not now' }))) return;
     if (doIt()) { save(); refresh(); toast(`You got ${name.toLowerCase()}!`); } else toast('Not enough coins.');
   };
+  const goalGot = (g) => g.got ?? g.name;
   const goal = R.goalOf(theme, state);
   const row = (sprite, name, cost, owned, onBuy) => h('li', { class: 'flex items-center gap-3 py-3' },
     pic(`drawn/${sprite}`, 48, owned || have >= cost ? '' : 'opacity-60'),
@@ -595,20 +597,23 @@ function mallScreen(keepScroll = false) {
     !owned && h('button', { type: 'button', class: smallButton, disabled: have < cost, onclick: onBuy, text: 'Buy' }));
   show(
     topBar(),
-    h('h1', { class: 'title-px mt-4 text-3xl', text: 'The Mall' }),
+    h('h1', { class: 'title-px mt-4 text-3xl', text: last ? 'Last stop: the Mall!' : 'The Mall' }),
+    last && h('p', { class: 'title-px mt-1 text-lg', text: 'Spend your hard-earned coins!' }),
     h('div', { class: 'mt-3' }, sceneBanner(theme.mall, 224, true, true)),
     card({ class: 'mt-4 flex items-center gap-3' }, pic('drawn/piggy', 32),
-      h('p', { class: 'flex flex-wrap items-center gap-x-2' }, 'You have', coins(have, 22), h('span', { class: 'text-sm text-ink-muted', text: 'Piggy bank coins pay first.' }))),
+      h('p', { class: 'flex flex-wrap items-center gap-x-2' }, 'You have', coins(have, 22), h('span', { class: 'text-sm text-ink-muted', text: 'Piggy bank and pocket coins both count.' }))),
     goal && card({ class: 'mt-4 ring-4 ring-accent' },
       h('h2', { class: 'flex items-center gap-2 text-xl' }, pic('drawn/star', 24), 'Your goal'),
-      h('ul', {}, row(goal.sprite, goal.name, goal.cost, !!state.goalBought, () => buy(goal.sprite, goal.name, goal.cost, () => R.buyGoal(theme, state))))),
+      h('ul', {}, row(goal.sprite, state.goalBought ? goalGot(goal) : goal.name, goal.cost, !!state.goalBought, () => buy(goal.sprite, goalGot(goal), goal.cost, () => R.buyGoal(theme, state))))),
     card({ class: 'mt-4' },
       h('h2', { class: 'text-xl', text: 'Fun things' }),
       h('p', { class: 'text-sm text-ink-muted', text: 'Work hard, then treat yourself!' }),
       h('ul', { class: 'mt-1 divide-y-2 divide-border' }, theme.mall.items.map((w) =>
         row(w.sprite, w.name, w.cost, R.ownsWish(state, w.id), () => buy(w.sprite, w.name, w.cost, () => R.buyWish(theme, state, w.id)))))),
     stuffShelf(),
-    bottomBar(h('button', { type: 'button', class: `${primary} flex-1`, onclick: () => { save(); morningScreen(); window.scrollTo(0, 0); } }, 'Back ›')),
+    bottomBar(last
+      ? h('button', { type: 'button', class: `${primary} flex-1`, onclick: () => { clearSave(); endScreen(); window.scrollTo(0, 0); } }, 'See how you did ›')
+      : h('button', { type: 'button', class: `${primary} flex-1`, onclick: () => { save(); morningScreen(); window.scrollTo(0, 0); } }, 'Back ›')),
   );
   if (keepScroll) window.scrollTo(0, y);
 }
@@ -925,7 +930,7 @@ function adsCard() {
 function goalBar(goal) {
   const steps = 10, filled = Math.min(steps, Math.floor((state.piggy / goal.cost) * steps));
   return h('span', { class: 'mt-1 block' },
-    h('span', { class: 'flex items-center gap-2' }, pic(`drawn/${goal.sprite}`, 24), state.goalBought ? `You bought ${goal.name.toLowerCase()}!` : `${goal.name}: ${Math.min(state.piggy, goal.cost)} of ${goal.cost}`),
+    h('span', { class: 'flex items-center gap-2' }, pic(`drawn/${goal.sprite}`, 24), state.goalBought ? `You bought ${(goal.got ?? goal.name).toLowerCase()}!` : `${goal.name}: ${Math.min(state.piggy, goal.cost)} of ${goal.cost}`),
     !state.goalBought && h('span', { class: 'block', text: 'For sale at the Mall.' }),
     h('span', { class: 'mt-1 flex gap-0.5', role: 'img', 'aria-label': `${Math.round((100 * Math.min(state.piggy, goal.cost)) / goal.cost)} percent saved` },
       Array.from({ length: steps }, (_, k) => h('span', { class: `h-3 flex-1 ring-2 ring-border-strong ${k < filled ? 'bg-success' : 'bg-surface-sunken'}` }))));
@@ -1165,12 +1170,12 @@ function eveningScreen() {
     tomorrow && state.upcoming && upcomingCard(),
     bottomBar(h('button', {
       type: 'button', class: `${primary} flex-1`,
-      onclick: () => { R.endDay(theme, state); if (state.phase === 'done') { clearSave(); endScreen(); } else { save(); morningScreen(); } },
-    }, tomorrow ? 'Go to sleep ›' : 'See how you did ›')),
+      onclick: () => { R.endDay(theme, state); save(); if (state.phase === 'done') lastStop(); else morningScreen(); window.scrollTo(0, 0); },
+    }, tomorrow ? 'Go to sleep ›' : 'Go to the Mall ›')),
     R.endless(theme, state) && h('div', { class: 'mt-6 text-center' }, h('button', {
       type: 'button', class: smallButton,
       onclick: async () => {
-        if (await ask({ text: 'Close your stand for good and see how you did?', yes: 'Close it', no: 'Keep going' })) { R.closeStand(theme, state); clearSave(); endScreen(); }
+        if (await ask({ text: 'Close your stand for good? Then one last trip to the Mall.', yes: 'Close it', no: 'Keep going' })) { R.closeStand(theme, state); save(); lastStop(); window.scrollTo(0, 0); }
       },
     }, 'Close the stand for good')),
   );
@@ -1185,6 +1190,9 @@ const BADGES = {
   'full-stand': { sprite: 'drawn/truck', text: 'Got the truck' },
   goal: { sprite: 'drawn/piggy', text: 'Reached your goal' },
 };
+
+// After the last day: the Mall if this theme has one, then the end screen.
+function lastStop() { if (theme.mall) mallScreen(); else { clearSave(); endScreen(); } }
 
 function endScreen() {
   const result = R.score(theme, state);
@@ -1205,7 +1213,7 @@ function endScreen() {
         result.bestDay && h('li', { class: 'flex items-center justify-between py-3 text-lg text-ink-muted' }, `Best day: day ${result.bestDay.day}`, coins(result.bestDay.earned, 22)))),
     result.goal && card({ class: 'mt-4 flex items-center gap-4' }, pic(`drawn/${result.goal.sprite}`, 64),
       h('div', {},
-        h('p', { class: 'text-2xl', text: result.goalBought ? `You bought ${result.goal.name.toLowerCase()}!` : result.goalMet ? `You saved for ${result.goal.name.toLowerCase()}!` : `${result.goal.name}: ${state.piggy} of ${result.goal.cost}` }),
+        h('p', { class: 'text-2xl', text: result.goalBought ? `You bought ${(result.goal.got ?? result.goal.name).toLowerCase()}!` : result.goalMet ? `You saved for ${result.goal.name.toLowerCase()}!` : `${result.goal.name}: ${state.piggy} of ${result.goal.cost}` }),
         h('p', { class: 'text-ink-muted', text: result.goalMet ? 'Your piggy bank did it.' : 'Save a little more next time!' }))),
     stuffShelf(state, 48),
     result.stickers > 0 && card({ class: 'mt-4 flex items-center gap-4' }, pic('drawn/sticker', 48),

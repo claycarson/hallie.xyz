@@ -179,8 +179,8 @@ export const lemonade = {
     { id: 'skateboard', name: 'A skateboard', sprite: 'skateboard', cost: 250 },
     { id: 'skates', name: 'Roller skates', sprite: 'skates', cost: 250 },
     { id: 'guitar', name: 'A guitar', sprite: 'guitar', cost: 250 },
-    { id: 'puppy', name: 'A puppy fund', sprite: 'puppy', cost: 400 },
-    { id: 'kitten', name: 'A kitten fund', sprite: 'kitten', cost: 400 },
+    { id: 'puppy', name: 'A puppy fund', got: 'A puppy', sprite: 'puppy', cost: 400 },   // got: what you have once it's bought
+    { id: 'kitten', name: 'A kitten fund', got: 'A kitten', sprite: 'kitten', cost: 400 },
     { id: 'zoo', name: 'A trip to the zoo', sprite: 'giraffe', cost: 400 },
   ],
 

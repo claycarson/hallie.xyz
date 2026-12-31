@@ -454,7 +454,8 @@ export function visitMall(theme, state) {
   if (state.phase !== 'morning' || !theme.mall) return false;
   state.mallDay = state.day; return true;
 }
-export const mallOpen = (theme, state) => state.phase === 'morning' && state.mallDay === state.day;
+// Open on a morning you went, and once the game is over: a last trip to spend what you earned.
+export const mallOpen = (theme, state) => !!theme.mall && ((state.phase === 'morning' && state.mallDay === state.day) || state.phase === 'done');
 // Piggy coins pay first, then pocket coins.
 const canPay = (state, cost) => state.piggy + state.cash >= cost;
 function pay(state, cost) { const fromPiggy = Math.min(state.piggy, cost); state.piggy -= fromPiggy; state.cash -= cost - fromPiggy; }
