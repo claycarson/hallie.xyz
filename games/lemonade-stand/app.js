@@ -739,7 +739,7 @@ function makeCard() {
   const order = R.orderHere(theme, state);
   const list = (names) => names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
   // Compact on purpose: it stays pinned while you buy, so it must leave room for the + buttons.
-  return card({ class: 'sticky z-[5] mt-4 p-2', style: `top:calc(${BAR_H}px + env(safe-area-inset-top))`, 'aria-live': 'polite' },
+  return card({ class: 'p-2', 'aria-live': 'polite' },
     h('h2', { class: 'text-sm', text: 'You can make' }),
     h('div', { class: 'flex items-center justify-between' },
       theme.recipe.map((id, k) => [
@@ -757,19 +757,20 @@ function makeCard() {
     h('div', { class: 'mt-1 flex items-center justify-around gap-1 border-t-2 border-border pt-1' },
       extras.map((x) => h('span', { class: `flex items-center gap-1 text-lg ${x.n ? '' : 'opacity-50'}`, role: 'img', 'aria-label': `${x.n} ${x.label}` },
         pic(x.sprite, 32), h('span', { 'aria-hidden': 'true', text: String(x.n) })))),
+    cartRow(),
   );
 }
 
-function wagonCard() {
+// The cart as one slim row of the pinned card: a fill bar, not a box per spot, so it stays short.
+function cartRow() {
   const cart = theme.carts[state.cart];
   const used = R.packsUsed(theme, state);
-  return card({ class: 'mt-4 flex items-center gap-3', role: 'img', 'aria-label': `${cart.name}: ${used} of ${cart.space} spots full` },
-    pic(`drawn/${cart.sprite}`, 48),
-    h('div', { class: 'min-w-0 flex-1' },
-      h('p', { class: 'text-lg', text: `${cart.name}: ${used} of ${cart.space} full` }),
-      h('p', { class: `mt-1 flex flex-wrap pl-0.5 ${cart.space > 24 ? 'gap-1' : 'gap-1.5'}` }, Array.from({ length: cart.space }, (_, k) =>
-        h('span', { class: `${cart.space > 24 ? 'size-3' : 'size-4'} ring-2 ring-ink ${k < used ? 'bg-accent' : 'bg-surface-sunken'}` }))),
-      h('p', { class: 'mt-1 text-sm text-ink-muted', text: 'Each + fills one spot.' })));
+  const full = used >= cart.space;
+  return h('div', { class: 'mt-1 flex items-center gap-2 border-t-2 border-border pt-1', role: 'img', 'aria-label': `${cart.name}: ${used} of ${cart.space} spots full` },
+    pic(`drawn/${cart.sprite}`, 32),
+    h('span', { class: 'relative h-4 flex-1 bg-surface-sunken ring-2 ring-ink', 'aria-hidden': 'true' },
+      h('span', { class: `absolute inset-y-0 left-0 ${full ? 'bg-danger' : 'bg-accent'}`, style: `width:${Math.min(100, (used / cart.space) * 100)}%` })),
+    h('span', { class: `shrink-0 text-lg leading-none ${full ? 'text-danger' : ''}`, 'aria-hidden': 'true', text: full ? 'Full!' : `${used}/${cart.space}` }));
 }
 
 function supplyRow(good) {
@@ -813,8 +814,8 @@ function shopScreen(keepScroll = false) {
     h('h1', { class: 'title-px mt-4 text-3xl', text: place.name }),
     h('div', { class: 'mt-3' }, sceneBanner(place, contentWidth())),
     orderCard(),
-    makeCard(),
-    wagonCard(),
+    // "You can make" (with the cart) stays pinned under the top bar while you scroll the supplies.
+    h('div', { class: 'sticky z-[5] mt-4', style: `top:calc(${BAR_H}px + env(safe-area-inset-top))` }, makeCard()),
     card({ class: 'mt-4' },
       h('h2', { class: 'text-xl', text: 'Buy supplies' }),
       h('ul', { class: 'mt-1 divide-y-2 divide-border' }, [...theme.goods].sort((a, b) => R.unlocked(theme, state, b.id) - R.unlocked(theme, state, a.id)).map(supplyRow))),
