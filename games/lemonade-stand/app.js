@@ -463,11 +463,15 @@ function topBar(cash = state.cash) {
     h('div', { class: 'min-w-0 flex-1' },
       // With the radio there's no room for name, day and forecast: the day moves up, the forecast goes under it.
       R.has(state, 'radio')
-        ? [h('p', { class: 'title-px truncate text-sm', text: `${R.dayName(theme, state).slice(0, 3)} · ${dayText(state)}` }), h('div', { class: 'mt-1' }, radioIcons())]
-        : [h('p', { class: 'title-px truncate text-lg', text: state.name }),
-          h('p', { class: 'title-px mt-1 truncate text-sm', text: `${R.dayName(theme, state).slice(0, 3)} · ${dayText(state)}` })]),
-    h('span', { class: 'panel inline-flex items-center gap-1 px-1 py-0 text-lg text-ink', 'aria-label': `${state.piggy} coins saved` }, pic('drawn/piggy', 24), String(state.piggy)),
-    h('span', { class: 'panel px-1 py-0 text-lg text-ink', 'aria-label': `${cash} coins` }, coins(cash, 24))),
+        ? [h('p', { class: 'title-px truncate text-sm', }, h('span', { class: 'max-[359px]:hidden', text: `${R.dayName(theme, state).slice(0, 3)} · ` }), dayText(state)), h('div', { class: 'mt-1' }, radioIcons())]
+        // Without the radio: today's weather beside your name, so it's in view while you shop and set a price.
+        : [h('p', { class: 'flex items-center gap-1.5' }, h('span', { class: 'title-px min-w-0 truncate text-lg', text: state.name }),
+            h('span', { class: 'shrink-0', role: 'img', 'aria-label': `Today: ${R.weatherOf(theme, state).name}` }, pic(spritePath(R.weatherOf(theme, state).sprite), 24))),
+          h('p', { class: 'title-px mt-1 truncate text-sm', }, h('span', { class: 'max-[359px]:hidden', text: `${R.dayName(theme, state).slice(0, 3)} · ` }), dayText(state))]),
+    // Savings over coins, in one frame: side by side they left too little room for the day on phones.
+    h('span', { class: 'panel flex shrink-0 flex-col items-start justify-center px-1 py-0 text-lg leading-none text-ink' },
+      h('span', { class: 'inline-flex items-center gap-1', 'aria-label': `${state.piggy} coins saved` }, pic('drawn/piggy', 22), String(state.piggy)),
+      h('span', { 'aria-label': `${cash} coins` }, coins(cash, 22)))),
   );
 }
 
