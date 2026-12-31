@@ -3,7 +3,7 @@
 // next load, and the cache is only a fallback for offline play. Anything else
 // on this origin (tools pages, candidate art) is never touched. Sprites and
 // modules are cached as they load, so a game played once works offline.
-const CACHE = 'lemonade-stand-v38';
+const CACHE = 'lemonade-stand-v39';
 const FILES = ['./', './index.html', './app.js', './src/rules.js', './src/kid.js', './src/themes/lemonade.js', './dist/style.css', './manifest.webmanifest', './icons/lemonade.svg'];
 const SHELL = new Set(FILES.map((path) => new URL(path, self.location).href));
 const FOLDERS = ['./assets/sprites/', './src/'].map((path) => new URL(path, self.location).href);

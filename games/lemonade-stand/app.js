@@ -239,7 +239,7 @@ function makeScreen() {
 
   show(
     h('div', { class: 'flex items-center justify-between' },
-      h('button', { type: 'button', class: 'btn btn-plain min-h-12 px-3 text-base', onclick: startScreen, text: '‹ Back' }),
+      h('button', { type: 'button', class: 'btn btn-plain min-h-14 px-4 text-lg', onclick: startScreen, text: '‹ Back' }),
       h('h1', { class: 'title-px text-2xl', text: 'Make your kid' }),
       h('span', { class: 'w-20' }),
     ),
@@ -341,30 +341,31 @@ function optionsFor(tab, pick) {
   const look = draft.look;
   const dot = (color, on, label, change) => h('button', {
     type: 'button', 'aria-label': label, 'aria-pressed': String(on), onclick: () => pick(change),
-    class: 'btn btn-plain size-16 px-0',
+    class: 'btn btn-plain min-h-16 w-full px-0',
   }, h('span', { class: 'block size-8 ring-2 ring-ink', style: `background:${color}` }));
   const swatch = (change, crop, scale, on, label) => h('button', {
     type: 'button', 'aria-label': label, 'aria-pressed': String(on), onclick: () => pick(change),
-    class: 'btn btn-plain px-1',
+    class: 'btn btn-plain min-h-16 w-full overflow-hidden px-0',
   }, kidCanvas({ ...look, ...change }, { crop, scale }));
-  const grid = (cols, ...kids) => h('div', { class: `grid ${cols} justify-items-center gap-3` }, ...kids);
+  // Cells fill the row and the gap keeps neighbors apart, so a slightly-off tap still lands right.
+  const grid = (cols, ...kids) => h('div', { class: `grid ${cols} gap-3` }, ...kids);
 
   if (tab === 'skin') {
-    return [grid('grid-cols-5', CHOICES.skin.map((c, i) => dot(c.color, look.skin === c.row, `Skin ${i + 1}`, { skin: c.row })))];
+    return [grid('grid-cols-3', CHOICES.skin.map((c, i) => dot(c.color, look.skin === c.row, `Skin ${i + 1}`, { skin: c.row })))];
   }
   if (tab === 'hair') {
     return [
-      grid('grid-cols-5', CHOICES.hairStyle.map((s) => swatch({ hairStyle: s }, CROPS.head, 3, look.hairStyle === s, `Hair style ${s + 1}`))),
-      h('div', { class: 'mt-4' }, grid('grid-cols-5', CHOICES.hairColor.map((c, i) => dot(c.color, look.hairColor === c.row, `Hair color ${i + 1}`, { hairColor: c.row })))),
+      grid('grid-cols-3', CHOICES.hairStyle.map((s) => swatch({ hairStyle: s }, CROPS.head, 3, look.hairStyle === s, `Hair style ${s + 1}`))),
+      h('div', { class: 'mt-4' }, grid('grid-cols-3', CHOICES.hairColor.map((c, i) => dot(c.color, look.hairColor === c.row, `Hair color ${i + 1}`, { hairColor: c.row })))),
     ];
   }
   if (tab === 'eyes') {
-    return [grid('grid-cols-4', CHOICES.eyes.map((e) => swatch({ eyes: e }, [11, 9, 10], 6, look.eyes === e, `Eyes ${e + 1}`)))];
+    return [grid('grid-cols-2 min-[360px]:grid-cols-4', CHOICES.eyes.map((e) => swatch({ eyes: e }, [11, 9, 10], 6, look.eyes === e, `Eyes ${e + 1}`)))];
   }
   const crop = { top: CROPS.top, bottom: CROPS.bottom, shoes: CROPS.shoes }[tab];
   const scale = tab === 'shoes' ? 5 : 4;
   const name = { top: 'Shirt', bottom: 'Pants', shoes: 'Shoes' }[tab];
-  return [grid('grid-cols-4 sm:grid-cols-5', CHOICES[tab].map((n) => swatch({ [tab]: n }, crop, scale, look[tab] === n, `${name} ${n + 1}`)))];
+  return [grid('grid-cols-3 min-[360px]:grid-cols-4 sm:grid-cols-5', CHOICES[tab].map((n) => swatch({ [tab]: n }, crop, scale, look[tab] === n, `${name} ${n + 1}`)))];
 }
 
 // ---------- the day: Morning → Shop → Price → Sell → Evening ----------
@@ -407,7 +408,8 @@ const PRICE_TIP = {
   rainy: 'On rainy days, try 1.',
 };
 
-const smallButton = 'btn btn-plain min-h-12 px-3 text-base';
+// The smallest button in the game: 56 px tall and at least 64 wide (kids' fingers).
+const smallButton = 'btn btn-plain min-h-14 min-w-16 px-4 text-lg';
 
 // Pinned to the top while you scroll, so coins and savings stay in view
 // next to the shop and the bank. A fixed height lets the "You can make"
@@ -761,7 +763,7 @@ function supplyRow(good) {
     save(); shopScreen(true);
   };
   const minus = () => { R.unbuy(theme, state, good.id); save(); shopScreen(true); };
-  return h('li', { class: 'flex items-center gap-2 py-3' },
+  return h('li', { class: 'flex items-center gap-3 py-3' },
     pic(spritePath(good.sprite), 40),
     h('div', { class: 'min-w-0 flex-1' },
       h('p', { class: 'text-lg', text: good.name }),
@@ -824,7 +826,7 @@ function adsCard() {
     h('div', { class: 'flex h-12 w-12 shrink-0 items-center justify-center' }, pic(sprite, 48)),
     h('div', { class: 'min-w-0 flex-1' },
       h('p', { class: 'flex min-h-12 flex-col justify-center' }, h('span', { class: 'text-lg', text: title }), h('span', { class: 'text-sm text-ink-muted' }, detail)),
-      rest.filter(Boolean).length > 0 && h('div', { class: 'mt-2 flex flex-wrap gap-2' }, rest)));
+      rest.filter(Boolean).length > 0 && h('div', { class: 'mt-3 flex flex-wrap gap-3' }, rest)));
   const what = (ad) => (ad.kind === 'tomorrow' ? `${ad.add} more people tomorrow`
     : ad.kind === 'days' ? `More people everywhere for ${ad.days} days` : 'More people here today');
   const running = (id, ad) => (ad.kind === 'tomorrow' ? `${ad.add} more people at the ${theme.places[state.ads[id].place].name} tomorrow.`
@@ -870,7 +872,7 @@ function bankCard(refresh = () => shopScreen(true)) {
       h('p', { class: 'flex min-h-12 flex-col justify-center' },
         h('span', { class: 'text-lg', text: title }),
         detail && h('span', { class: 'text-sm text-ink-muted' }, detail)),
-      buttons.filter(Boolean).length > 0 && h('div', { class: 'mt-2 flex flex-wrap gap-2' }, buttons)));
+      buttons.filter(Boolean).length > 0 && h('div', { class: 'mt-3 flex flex-wrap gap-3' }, buttons)));
   const btn = (label, onclick, disabled = false) => h('button', { type: 'button', class: smallButton, onclick, disabled, text: label });
   return card({ class: 'mt-4' },
     h('h2', { class: 'text-xl', text: 'Town bank' }),
@@ -1145,6 +1147,11 @@ function endScreen() {
 }
 
 // ---------- boot ----------
+
+// No zooming at all. Safari still pinch-zooms despite user-scalable=no, so
+// cancel its gesture events and any two-finger move. (CSS touch-action stops double-tap zoom.)
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 startScreen();
 
