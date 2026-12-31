@@ -274,6 +274,7 @@ function makeScreen() {
 // After making your kid: pick what the piggy bank is for, then the game starts.
 function goalScreen() {
   draft.length ??= theme.days;
+  draft.goals ??= R.goalChoices(theme).map((g) => g.id);   // picked once, kept while you change the length
   const start = (goal) => {
     state = R.newGame(theme, { name: draft.name, look: { ...draft.look }, goal, length: draft.length, seed: (Math.random() * 2 ** 32) >>> 0 });
     draft = null;
@@ -285,11 +286,12 @@ function goalScreen() {
     h('div', { class: 'mt-3 grid grid-cols-4 gap-2', role: 'group', 'aria-label': 'Game length' }, theme.lengths.map((n) => h('button', {
       type: 'button', 'aria-pressed': String(draft.length === n), class: 'btn btn-plain min-h-20 flex-col px-1 text-2xl',
       onclick: () => { draft.length = n; goalScreen(); },
-    }, h('span', { text: n === 0 ? '∞' : String(n) }), h('span', { class: 'text-sm', text: n === 0 ? 'Endless' : 'days' })))),
+    }, n === 0 ? h('span', { role: 'img', 'aria-label': 'Endless', class: 'flex h-[1lh] items-center' }, infinitySign()) : h('span', { text: String(n) }),
+      h('span', { class: 'text-sm', text: n === 0 ? 'Endless' : 'days' })))),
     draft.length !== 30 && h('p', { class: 'title-px mt-2 text-base', text: draft.length === 0 ? 'Play as long as you like. Close the stand when you are done.' : 'Summer, then fall, then winter!' }),
     h('h2', { class: 'title-px mt-8 text-3xl', text: 'What are you saving for?' }),
     h('p', { class: 'title-px mt-2 text-lg', text: draft.length === 0 ? 'Fill your piggy bank!' : 'Fill your piggy bank by the last day!' }),
-    h('div', { class: 'mt-4 space-y-3' }, theme.goals.map((g) => ({ ...g, cost: g.cost * (draft.length === 0 ? 1 : draft.length / 30) })).map((g) => h('button', {
+    h('div', { class: 'mt-4 space-y-3' }, draft.goals.map((id) => theme.goals.find((g) => g.id === id)).map((g) => ({ ...g, cost: g.cost * (draft.length === 0 ? 1 : draft.length / 30) })).map((g) => h('button', {
       type: 'button', class: 'panel flex w-full items-center gap-4 p-3 text-left active:translate-y-1', onclick: () => start(g.id),
     },
       pic(`drawn/${g.sprite}`, 64),
@@ -315,6 +317,28 @@ function pixelSign(kind, cls = 'size-7') {
   }
   return svg;
 }
+
+// ∞ drawn on the font's pixel grid: the font has no ∞, and the fallback glyph looked thin and small.
+// 15 x 9 font pixels: the digits are 9 font pixels tall (9/16 em) with 2-pixel sides, so this matches them.
+function infinitySign() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 15 9');
+  svg.setAttribute('style', `height:${INFINITY_EM}em;width:auto`);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  svg.setAttribute('fill', 'currentColor');
+  const rows = ['.xxxx.....xxxx.', 'xx..xx...xx..xx', 'xx...xx.xx...xx', 'xx....xxx....xx', 'xx.....x.....xx',
+    'xx....xxx....xx', 'xx...xx.xx...xx', 'xx..xx...xx..xx', '.xxxx.....xxxx.'];
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== 'x') return;
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1); r.setAttribute('height', 1);
+    svg.append(r);
+  }));
+  return svg;
+}
+const INFINITY_EM = 9 / 16;
 
 function shuffleIcon() {
   const ns = 'http://www.w3.org/2000/svg';

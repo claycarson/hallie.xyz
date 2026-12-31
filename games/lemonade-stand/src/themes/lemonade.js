@@ -168,11 +168,20 @@ export const lemonade = {
   // A birthday party: a much bigger order, once you have the stand or the truck.
   party: { chance: 0.15, minCart: 2, cups: 80, perCup: 3, tip: 20 },
 
-  // Savings goals, picked at the start. Reach it in the piggy bank by the last day.
+  // Savings goals, picked at the start; reach it by the last day. The goal screen
+  // shows `goalChoices` of them, one at random from each price (cheap, middle, big),
+  // so there's always an easy, a medium and a hard choice. None is sold at the Mall.
+  goalChoices: 3,
   goals: [
     { id: 'gift', name: 'A gift for Grandma', sprite: 'gift', cost: 150 },
+    { id: 'kite', name: 'A rainbow kite', sprite: 'kite', cost: 150 },
+    { id: 'books', name: 'A stack of new books', sprite: 'books', cost: 150 },
     { id: 'skateboard', name: 'A skateboard', sprite: 'skateboard', cost: 250 },
+    { id: 'skates', name: 'Roller skates', sprite: 'skates', cost: 250 },
+    { id: 'guitar', name: 'A guitar', sprite: 'guitar', cost: 250 },
     { id: 'puppy', name: 'A puppy fund', sprite: 'puppy', cost: 400 },
+    { id: 'kitten', name: 'A kitten fund', sprite: 'kitten', cost: 400 },
+    { id: 'zoo', name: 'A trip to the zoo', sprite: 'giraffe', cost: 400 },
   ],
 
   // The Mall: fun things to buy with what you earn. Visiting is free and doesn't

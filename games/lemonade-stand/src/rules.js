@@ -465,6 +465,12 @@ export function buyWish(theme, state, id) {
   if (!canBuyWish(theme, state, id)) return false;
   pay(state, wishOf(theme, id).cost); state.stuff = [...state.stuff, id]; return true;
 }
+// The goals to offer: one at random from each price, cheapest first. `random` returns [0, 1).
+export function goalChoices(theme, random = Math.random) {
+  const prices = [...new Set(theme.goals.map((g) => g.cost))].sort((a, b) => a - b);
+  return prices.map((cost) => { const set = theme.goals.filter((g) => g.cost === cost); return set[Math.floor(random() * set.length)]; })
+    .slice(0, theme.goalChoices ?? prices.length);
+}
 // Your savings goal is for sale at the Mall too.
 export const canBuyGoal = (theme, state) => {
   const g = goalOf(theme, state);
