@@ -514,11 +514,7 @@ function morningScreen() {
         pic('drawn/radio', 32, '', 'Radio'),
         ahead.map((d) => h('span', { class: 'flex flex-col items-center text-sm', role: 'img', 'aria-label': `${R.dayName(theme, state, d)}: ${R.weatherOf(theme, state, d).name}` },
           h('span', { text: R.dayName(theme, state, d).slice(0, 3) }), pic(`drawn/${R.weatherOf(theme, state, d).sprite}`, 32))))),
-    state.challenge && card({ class: 'mt-4 flex items-center gap-4' }, pic('drawn/sticker', 48),
-      h('div', { class: 'min-w-0 flex-1' },
-        h('p', { class: 'text-sm uppercase text-ink-muted', text: "Today's challenge" }),
-        h('p', { class: 'text-lg', text: state.challenge.text })),
-      h('span', { class: 'flex items-center gap-1 text-lg' }, '+', coins(theme.challengeReward, 22))),
+    challengeCard(),
     due && card({ class: 'mt-4 flex items-center gap-4' }, pic('drawn/order', 48),
       h('p', { class: 'text-lg' }, `Today: bring ${due.cups} cups of lemonade to the ${theme.places[due.place].name} for ${due.name}.`)),
     [state.event, state.surprise].map((e) => e && card({ class: 'mt-4 flex items-center gap-4' },
@@ -814,6 +810,7 @@ function shopScreen(keepScroll = false) {
     h('h1', { class: 'title-px mt-4 text-3xl', text: place.name }),
     h('div', { class: 'mt-3' }, sceneBanner(place, contentWidth())),
     orderCard(),
+    challengeCard(true),
     // "You can make" (with the cart) stays pinned under the top bar while you scroll the supplies.
     h('div', { class: 'sticky z-[5] mt-4', style: `top:calc(${BAR_H}px + env(safe-area-inset-top))` }, makeCard()),
     card({ class: 'mt-4' },
@@ -824,6 +821,25 @@ function shopScreen(keepScroll = false) {
     bottomBar(h('button', { type: 'button', class: `${primary} flex-1`, onclick: () => { view = 'sell'; sellScreen(); } }, 'Set your price ›')),
   );
   if (keepScroll) window.scrollTo(0, y);
+}
+
+// Today's challenge: on the morning screen, and again while you shop with a hint about your supplies.
+function challengeCard(shopping = false) {
+  const c = state.challenge;
+  if (!c) return null;
+  const ready = R.cupsReady(theme, state);
+  const hint = !shopping ? null
+    : c.id === 'place' ? (c.place === state.place ? { ok: true, text: "You're here!" } : { ok: false, text: 'Not here today. Try tomorrow!' })
+    : c.id === 'cups' ? (ready >= c.n ? { ok: true, text: `You can make ${ready}.` } : { ok: false, text: `You can make ${ready}. Buy enough for ${c.n - ready} more!` })
+    : c.id === 'cookies' ? (state.stock.cookies >= c.n ? { ok: true, text: `You have ${state.stock.cookies} cookies.` } : { ok: false, text: `You have ${state.stock.cookies}. Buy ${c.n - state.stock.cookies} more!` })
+    : c.id === 'stocked' ? { ok: ready > 0, text: 'Buy plenty, so you don\'t run out!' }
+    : null;
+  return card({ class: 'mt-4 flex items-center gap-4' }, pic('drawn/sticker', 48),
+    h('div', { class: 'min-w-0 flex-1' },
+      h('p', { class: 'text-sm uppercase text-ink-muted', text: "Today's challenge" }),
+      h('p', { class: 'text-lg', text: c.text }),
+      hint && h('p', { class: `text-sm ${hint.ok ? 'text-success' : 'text-danger'}`, text: hint.text })),
+    h('span', { class: 'flex items-center gap-1 text-lg' }, '+', coins(theme.challengeReward, 22)));
 }
 
 // Reminds you of an open order: big when it's for here, small when it's elsewhere.
